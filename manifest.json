@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Meeting Transcriber for Teams",
-  "version": "1.0.0",
-  "description": "Saves Microsoft Teams live captions (with speaker names) to meetings/<date>/<meeting>.txt",
-  "permissions": ["storage", "downloads", "alarms", "tabs"],
+  "version": "1.1.0",
+  "description": "Saves Microsoft Teams live captions (with speaker names) to transcripts/<date>_<meeting>_<time>.txt",
+  "permissions": ["storage", "unlimitedStorage", "downloads", "alarms", "tabs"],
   "host_permissions": [
     "https://teams.microsoft.com/*",
     "https://teams.live.com/*",

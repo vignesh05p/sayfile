@@ -83,11 +83,33 @@
     if (found) lastCaptionSeen = now;
   }
 
+  // Teams can change a caption's text (or reuse its element for the next speaker) before the
+  // next scan runs. The mutation records still hold the previous text: store that first, so
+  // the last words of a line are never lost.
+  function captureOldText(m, now) {
+    let el = null;
+    let old = null;
+    if (m.type === 'characterData') {
+      el = m.target.parentElement && m.target.parentElement.closest(TEXT_SEL);
+      if (el && el.childNodes.length === 1) old = m.oldValue;
+    } else if (m.type === 'childList' && m.target.nodeType === 1 && m.removedNodes.length) {
+      el = m.target.matches(TEXT_SEL) ? m.target : null;
+      if (el) old = [...m.removedNodes].map((n) => n.textContent).join('');
+    }
+    const id = el && idFor.get(el);
+    const entry = id && transcript.byId.get(id);
+    if (!entry || !old || !MT.sameCaption(entry.text, old)) return;
+    // Speaker '' = keep the stored speaker (the name element may already show the next one).
+    const res = transcript.upsert(id, '', old, now);
+    if (res && res.entry.id === id && res.changed) dirty.add(id);
+  }
+
   // A row can leave the page (Teams' list scrolls) before the next scan sees its last words.
   // Removed nodes still hold their final text, so read them here before they are gone.
   function onMutations(mutations) {
     if (active) {
       const now = Date.now();
+      for (const m of mutations) captureOldText(m, now);
       for (const m of mutations) {
         for (const node of m.removedNodes) {
           if (node.nodeType === 1 && (node.matches(TEXT_SEL) || node.querySelector(TEXT_SEL))) captureFrom(node, now);
@@ -126,11 +148,14 @@
   function onClick(ev) {
     const btn = ev.target && ev.target.closest && ev.target.closest('button, [role="button"], [role="menuitem"]');
     if (!btn) return;
-    const label = `${btn.getAttribute('aria-label') || ''} ${btn.textContent || ''}`.trim();
-    const isHangup =
-      SELECTORS.hangup.some((s) => btn.matches(s)) ||
-      /^(leave|end meeting|end call|hang up)\b/i.test(label) ||
-      /\b(leave|hang up)\b.*\b(call|meeting)\b/i.test(label);
+    // Only the call's Leave / End / Hang up buttons, not "Leave chat", "Leave team" etc.
+    const labels = [btn.getAttribute('aria-label'), btn.textContent].map(MT.normalize).filter(Boolean);
+    const isHangupLabel = (l) =>
+      /^(leave|hang up|end)(\s*\(.*\))?$/i.test(l) || // "Leave", "Leave (Ctrl+Shift+H)"
+      /^(leave|end) (the )?(meeting|call)\b/i.test(l) ||
+      /^end meeting for (all|everyone)\b/i.test(l) ||
+      /^hang up\b/i.test(l);
+    const isHangup = SELECTORS.hangup.some((s) => btn.matches(s)) || labels.some(isHangupLabel);
     if (!isHangup) return;
     // Catch the last captions, then tell the background to save the file.
     scan();
@@ -143,7 +168,7 @@
 
   function start() {
     observer = new MutationObserver(onMutations);
-    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
     document.addEventListener('click', onClick, true);
     window.addEventListener('pagehide', () => {
       scan();

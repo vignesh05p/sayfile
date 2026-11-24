@@ -19,6 +19,13 @@ function say(text) {
   $('msg').textContent = text || '';
 }
 
+// Where the file ended up (full path when the browser reports it).
+function savedMsg(res) {
+  if (!res.ok) return res.error || 'Could not save';
+  if (res.empty) return 'Nothing to save.';
+  return `Saved: ${res.path || `Downloads/${res.filename}`}`;
+}
+
 function renderRecent(recent) {
   const ul = $('recent');
   ul.innerHTML = '';
@@ -36,7 +43,7 @@ function renderRecent(recent) {
     btn.textContent = 'Save again';
     btn.onclick = async () => {
       const res = await ask('mt:redownload', { sid: r.sid });
-      say(res.ok ? `Saved to Downloads/${res.filename}` : res.error);
+      say(savedMsg(res));
     };
     li.append(info, btn);
     ul.append(li);
@@ -94,12 +101,14 @@ async function init() {
     refresh();
   };
   $('saveBtn').onclick = async () => {
+    say('Saving…');
     const res = await ask('mt:saveNow');
-    say(res.ok ? `Saved to Downloads/${res.filename}` : res.error);
+    say(savedMsg(res));
   };
   $('endBtn').onclick = async () => {
+    say('Saving…');
     const res = await ask('mt:end');
-    say(res.ok ? (res.empty ? 'Nothing to save.' : `Saved to Downloads/${res.filename}`) : res.error);
+    say(savedMsg(res));
     refresh();
   };
   $('saveSettings').onclick = async () => {

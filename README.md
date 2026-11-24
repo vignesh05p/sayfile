@@ -1,11 +1,15 @@
 # Meeting Transcriber for Teams (Brave / Chrome extension)
 
 Saves the **live captions** of a Microsoft Teams web meeting, with each speaker's real name, to a
-text file:
+text file named with the date:
 
 ```
-~/Downloads/meetings/2026-11-24/weekly-sync_10-30.txt
+~/Documents/transcripts/2026-11-24_weekly-sync_10-30.txt
 ```
+
+(`~/Documents/transcripts` is a shortcut to `~/Downloads/transcripts`, the real folder. Browser
+extensions can only write inside Downloads, and Brave refuses to save through a shortcut there, so
+the real folder must stay in Downloads. See "Install" step 1.)
 
 ```
 Weekly Sync
@@ -25,13 +29,22 @@ Teams already shows on your screen.
 
 ## Install (one time)
 
-1. Open `brave://extensions` (or `chrome://extensions`).
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and pick this folder: `/home/vignesh/meeting-transcriber`.
-4. Pin the extension (puzzle icon → pin) so you can see its badge.
-5. Make sure Brave saves downloads without asking. In `brave://settings/downloads`, turn **off**
-   "Ask where to save each file before downloading". Otherwise you get a Save dialog for every
-   transcript.
+1. Create the folder and the Documents shortcut (already done on this laptop):
+   ```bash
+   mkdir -p ~/Downloads/transcripts && ln -sn ~/Downloads/transcripts ~/Documents/transcripts
+   ```
+   Do **not** do it the other way round (real folder in Documents, link in Downloads). Brave
+   cancels downloads that go through a link, and the transcript would not be written.
+2. Open `brave://extensions` (or `chrome://extensions`).
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and pick this folder: `/home/vignesh/meeting-transcriber`.
+5. Pin the extension (puzzle icon → pin) so you can see its badge.
+6. Make sure Brave saves downloads without asking. In `brave://settings/downloads`, turn **off**
+   "Ask where to save each file before downloading", and keep the download location as
+   `~/Downloads`. Otherwise you get a Save dialog for every transcript.
+
+After you change any file here, click the **reload** arrow on the extension's card in
+`brave://extensions`, then reload the Teams tab.
 
 ## Each meeting
 
@@ -46,16 +59,21 @@ The popup (click the icon) shows the live line count, the speakers and the last 
 - **Save now**: write the file mid-meeting. The final save later overwrites the same file.
 - **End & save**: finish this transcript now. If captions continue, a new file starts.
 - **Recent transcripts → Save again**: rewrite any transcript from the last 14 days.
-- **Settings**: turn off auto-start, or change the folder inside Downloads (default `meetings`).
+- **Settings**: turn off auto-start, or change the folder inside Downloads (default `transcripts`).
 
 ## How it is saved safely
 
 - Every caption is stored in the extension's storage as it arrives. If Brave crashes, nothing is lost.
 - The file is written when you click Leave, close the tab, or navigate away from Teams.
+- The extension waits until the file is really on disk. If Brave blocks or cancels the save, the
+  popup shows "Last save failed" and the transcript stays in storage, so you can retry with
+  **Save now** or **Recent transcripts → Save again**.
+- Two meetings that start in the same minute get `_2`, `_3` … instead of overwriting each other.
 - Any meeting that gets no new captions for 20 minutes is saved automatically, which covers crashes
   and forgotten tabs.
 - Teams keeps rewriting a caption while someone is still talking. The extension updates that same
-  line instead of adding near-duplicates.
+  line instead of adding near-duplicates. When Teams reuses a caption box for the next speaker,
+  the previous line is kept in full and a new line starts.
 
 ## Files
 

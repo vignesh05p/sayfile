@@ -54,6 +54,11 @@
         window.dispatchEvent(new CustomEvent('fake-download'));
         return window.__downloads.length;
       },
+      search: async ({ id }) => {
+        const d = window.__downloads[id - 1];
+        return d ? [{ id, state: 'complete', filename: `~/Downloads/${d.filename}` }] : [];
+      },
+      onChanged: { addListener: () => {}, removeListener: () => {} },
     },
     alarms: { create: () => {}, onAlarm: ev([]) },
     action: {

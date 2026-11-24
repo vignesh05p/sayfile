@@ -3,11 +3,12 @@ const test = require('node:test');
 const assert = require('node:assert');
 const MT = require('../lib/transcript.js');
 
-test('file name: folder/date/slug_HH-MM.txt', () => {
+test('file name: transcripts/date_slug_HH-MM.txt', () => {
   const t = new Date(2026, 10, 24, 10, 30, 5).getTime();
-  assert.strictEqual(MT.buildFilename('meetings', 'Weekly Sync | Microsoft Teams', t), 'meetings/2026-11-24/weekly-sync_10-30.txt');
-  assert.strictEqual(MT.buildFilename('', '(2) Microsoft Teams', t), 'meetings/2026-11-24/meeting_10-30.txt');
-  assert.strictEqual(MT.buildFilename('../work/../notes', 'x', t), 'work/notes/2026-11-24/x_10-30.txt');
+  assert.strictEqual(MT.buildFilename('transcripts', 'Weekly Sync | Microsoft Teams', t), 'transcripts/2026-11-24_weekly-sync_10-30.txt');
+  assert.strictEqual(MT.buildFilename('', '(2) Microsoft Teams', t), 'transcripts/2026-11-24_meeting_10-30.txt');
+  assert.strictEqual(MT.buildFilename('../work/../notes', 'x', t), 'work/notes/2026-11-24_x_10-30.txt');
+  assert.strictEqual(MT.buildFilename('transcripts', 'x', t, 2), 'transcripts/2026-11-24_x_10-30_2.txt');
 });
 
 test('same caption element is updated, not duplicated', () => {
@@ -31,6 +32,31 @@ test('repeated short reply while old element still on page is a new line', () =>
   const tr = new MT.Transcript('p');
   tr.upsert(null, 'Arun', 'Yes.', 1);
   tr.upsert(null, 'Arun', 'Yes.', 2, () => false);
+  assert.strictEqual(tr.entries.length, 2);
+});
+
+test('Teams correcting words keeps the same line', () => {
+  const tr = new MT.Transcript('p');
+  const a = tr.upsert(null, 'Vignesh', 'I will sent the draft', 1);
+  tr.upsert(a.entry.id, 'Vignesh', 'I will send the draft today.', 2);
+  assert.strictEqual(tr.entries.length, 1);
+  assert.strictEqual(tr.entries[0].text, 'I will send the draft today.');
+});
+
+test('element recycled for a different caption starts a new line', () => {
+  const tr = new MT.Transcript('p');
+  const a = tr.upsert(null, 'Suma', 'Let us start with the KB Port update.', 1);
+  const b = tr.upsert(a.entry.id, 'Ranjan', 'Can we cover scoring?', 2);
+  const c = tr.upsert(b.entry.id, 'Ranjan', 'Totally different words here now.', 3);
+  assert.strictEqual(tr.entries.length, 3);
+  assert.strictEqual(tr.entries[0].text, 'Let us start with the KB Port update.');
+  assert.notStrictEqual(c.entry.id, b.entry.id);
+});
+
+test('same short reply much later is not merged into the old line', () => {
+  const tr = new MT.Transcript('p');
+  tr.upsert(null, 'Arun', 'Yes.', 1000);
+  tr.upsert(null, 'Arun', 'Yes.', 1000 + 5 * 60000, () => true);
   assert.strictEqual(tr.entries.length, 2);
 });
 

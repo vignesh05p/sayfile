@@ -2,7 +2,7 @@
 // (so nothing is lost if the browser crashes) and writes the .txt file into Downloads.
 importScripts('lib/transcript.js');
 
-const DEFAULT_SETTINGS = { autoStart: true, folder: 'meetings' };
+const DEFAULT_SETTINGS = { autoStart: true, folder: MT.DEFAULT_FOLDER };
 const IDLE_FINALIZE_MS = 20 * 60 * 1000; // save a meeting that got no captions for 20 min
 const KEEP_SAVED_MS = 14 * 24 * 60 * 60 * 1000; // keep saved copies 14 days for "save again"
 
@@ -66,6 +66,33 @@ function tellTab(tabId, active) {
 }
 
 // --- writing the file -----------------------------------------------------------------
+// downloads.download() resolves as soon as the download *starts*. Wait until it is really
+// on disk, so a failure (folder not writable, disk full...) is reported instead of hidden.
+function waitForDownload(id, timeoutMs = 30000) {
+  return new Promise((resolve, reject) => {
+    let timer = null;
+    const done = (fn, v) => {
+      chrome.downloads.onChanged.removeListener(onChanged);
+      clearTimeout(timer);
+      fn(v);
+    };
+    const check = (item) => {
+      if (!item) return;
+      if (item.state === 'complete') done(resolve, item.filename);
+      else if (item.state === 'interrupted') done(reject, new Error(`Download failed: ${item.error || 'interrupted'}`));
+    };
+    const onChanged = (delta) => {
+      if (delta.id !== id || !delta.state) return;
+      if (delta.state.current === 'complete' || delta.state.current === 'interrupted') {
+        chrome.downloads.search({ id }).then(([item]) => check(item), () => done(resolve, null));
+      }
+    };
+    chrome.downloads.onChanged.addListener(onChanged);
+    timer = setTimeout(() => done(resolve, null), timeoutMs); // still running (e.g. a Save dialog is open)
+    chrome.downloads.search({ id }).then(([item]) => check(item), () => {});
+  });
+}
+
 async function writeFile(session) {
   const text = MT.formatTranscript(session);
   const url = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
@@ -75,7 +102,19 @@ async function writeFile(session) {
     conflictAction: 'overwrite',
     saveAs: false,
   });
-  return downloadId;
+  if (downloadId === undefined) throw new Error(chrome.runtime.lastError?.message || 'Download was blocked');
+  const fullPath = await waitForDownload(downloadId);
+  return fullPath;
+}
+
+// Pick a file name no other recent meeting uses (two meetings may start in the same minute).
+async function uniqueFilename(folder, title, startedAt) {
+  const taken = new Set((await allSessions()).map((s) => s.filename));
+  for (const r of await store.get('recent', [])) taken.add(r.filename);
+  let n = 1;
+  let name = MT.buildFilename(folder, title, startedAt, n);
+  while (taken.has(name)) name = MT.buildFilename(folder, title, startedAt, ++n);
+  return name;
 }
 
 async function addRecent(session) {
@@ -105,7 +144,7 @@ async function finalize(sid, reason) {
     return { ok: true, empty: true };
   }
   try {
-    await writeFile(session);
+    session.savedPath = (await writeFile(session)) || session.savedPath || null;
   } catch (err) {
     session.error = String(err && err.message ? err.message : err);
     await store.set(sessionKey(sid), session); // keep it so it can be retried from the popup
@@ -117,7 +156,7 @@ async function finalize(sid, reason) {
   await store.set(sessionKey(sid), session);
   await addRecent(session);
   if (session.tabId != null) setBadge(session.tabId, null, false);
-  return { ok: true, filename: session.filename };
+  return { ok: true, filename: session.filename, path: session.savedPath };
 }
 
 // --- messages from the Teams page -----------------------------------------------------
@@ -137,7 +176,7 @@ async function onUpdate(tabId, msg) {
         tabId,
         title: msg.title || '',
         startedAt,
-        filename: MT.buildFilename(settings.folder, msg.title, startedAt),
+        filename: await uniqueFilename(settings.folder, msg.title, startedAt),
         entries: {},
         order: [],
         updatedAt: Date.now(),
@@ -148,6 +187,7 @@ async function onUpdate(tabId, msg) {
     for (const e of msg.entries) {
       if (!session.entries[e.id]) session.order.push(e.id);
       session.entries[e.id] = { speaker: e.speaker, text: e.text, t: e.t, u: e.u };
+      if (!session.title && msg.title) session.title = msg.title;
     }
     session.order.sort((a, b) => session.entries[a].t - session.entries[b].t);
     session.updatedAt = Date.now();
@@ -160,7 +200,8 @@ async function onUpdate(tabId, msg) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  const tabId = sender.tab ? sender.tab.id : msg.tabId;
+  // The popup names the Teams tab it is showing; content scripts are identified by their tab.
+  const tabId = msg && msg.tabId != null ? msg.tabId : sender.tab ? sender.tab.id : null;
   const run = (fn) => {
     locked(fn).then(sendResponse, (err) => sendResponse({ ok: false, error: String(err) }));
     return true; // async response
@@ -210,8 +251,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const t = await tabState(tabId);
         const session = t.sid ? await store.get(sessionKey(t.sid), null) : null;
         if (!session || !session.order.length) return { ok: false, error: 'Nothing captured yet' };
-        await writeFile(session);
-        return { ok: true, filename: session.filename };
+        const path = await writeFile(session);
+        return { ok: true, filename: session.filename, path };
       });
     case 'mt:end':
       return run(async () => {
@@ -223,8 +264,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return run(async () => {
         const session = await store.get(sessionKey(msg.sid), null);
         if (!session) return { ok: false, error: 'That copy has expired' };
-        await writeFile(session);
-        return { ok: true, filename: session.filename };
+        const path = await writeFile(session);
+        return { ok: true, filename: session.filename, path };
       });
     case 'mt:settings':
       return run(async () => {
@@ -275,7 +316,14 @@ function setup() {
   chrome.alarms.create('sweep', { periodInMinutes: 5 });
   locked(sweep);
 }
-chrome.runtime.onInstalled.addListener(setup);
+chrome.runtime.onInstalled.addListener(() => {
+  // Older versions saved into "meetings/"; move that default over to "transcripts/".
+  locked(async () => {
+    const saved = await store.get('settings', null);
+    if (saved && saved.folder === 'meetings') await store.set('settings', { ...saved, folder: MT.DEFAULT_FOLDER });
+  });
+  setup();
+});
 chrome.runtime.onStartup.addListener(async () => {
   // Tab ids change after a browser restart; drop the old mapping.
   await locked(() => store.set('tabs', {}));
