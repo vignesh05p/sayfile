@@ -50,16 +50,43 @@ function renderRecent(recent) {
   }
 }
 
+// One clear line about what is happening, plus what to do when something is off.
+function describe(s, session) {
+  if (s.paused) return { status: 'Paused — not recording' };
+  if (!s.contentScript) {
+    return { status: 'Not connected to this tab', hint: 'Reload this Teams tab (F5) once. After that, recording starts by itself.' };
+  }
+  if (session && s.captionsVisible) return { status: '● Recording this meeting' };
+  switch (s.call) {
+    case 'enabling':
+      return { status: 'In a meeting — turning captions on…' };
+    case 'captions-on':
+      return { status: session ? '● Recording this meeting' : 'Captions on — waiting for someone to speak' };
+    case 'captions-off':
+      return { status: 'Captions were turned off', hint: 'Nothing is recorded while Teams captions are off.', button: true };
+    case 'enable-failed':
+    case 'in-call':
+      return {
+        status: s.call === 'in-call' ? 'In a meeting' : 'Could not turn captions on',
+        hint: s.call === 'in-call' ? '' : 'In Teams: More (…) → Captions (or Language and speech → Turn on live captions).',
+        button: s.call !== 'in-call',
+      };
+  }
+  if (session) return { status: 'Recording (meeting ended?)' };
+  return { status: 'Ready — join a meeting and it records automatically' };
+}
+
 async function refresh() {
   const s = await ask('mt:status');
   const session = s.session;
   const recording = !s.paused;
 
   $('dot').className = 'dot' + (recording && session ? ' rec' : '');
-  if (s.paused) $('status').textContent = 'Paused';
-  else if (session) $('status').textContent = 'Capturing captions';
-  else $('status').textContent = s.captionsVisible ? 'Captions found — waiting for speech' : 'Waiting for captions…';
-  $('hint').hidden = !!s.captionsVisible || !!session || s.paused;
+  const { status, hint, button } = describe(s, session);
+  $('status').textContent = status;
+  $('hint').hidden = !hint;
+  $('hint').textContent = hint || '';
+  $('captionsBtn').hidden = !button;
 
   $('sessionBox').hidden = !session;
   if (session) {
@@ -83,10 +110,16 @@ async function refresh() {
   $('endBtn').disabled = !session;
 
   if (!document.activeElement || document.activeElement.tagName !== 'INPUT') {
-    $('autoStart').checked = s.settings.autoStart;
-    $('folder').value = s.settings.folder;
+    showSettings(s.settings);
   }
   renderRecent(s.recent);
+}
+
+function showSettings(st) {
+  $('autoStart').checked = st.autoStart;
+  $('autoCaptions').checked = st.autoCaptions;
+  $('notify').checked = st.notify;
+  $('folder').value = st.folder;
 }
 
 async function init() {
@@ -98,6 +131,12 @@ async function init() {
 
   $('pauseBtn').onclick = async () => {
     await ask($('pauseBtn').textContent === 'Pause' ? 'mt:pause' : 'mt:resume');
+    refresh();
+  };
+  $('captionsBtn').onclick = async () => {
+    say('Turning captions on…');
+    const res = await ask('mt:captionsOn');
+    say(res.ok ? 'Captions are on.' : 'Could not do it automatically. In Teams: More (…) → Captions.');
     refresh();
   };
   $('saveBtn').onclick = async () => {
@@ -113,9 +152,14 @@ async function init() {
   };
   $('saveSettings').onclick = async () => {
     const res = await ask('mt:settings', {
-      settings: { autoStart: $('autoStart').checked, folder: $('folder').value },
+      settings: {
+        autoStart: $('autoStart').checked,
+        autoCaptions: $('autoCaptions').checked,
+        notify: $('notify').checked,
+        folder: $('folder').value,
+      },
     });
-    $('folder').value = res.settings.folder;
+    if (res.settings) showSettings(res.settings);
     say('Settings saved (folder applies to the next meeting).');
   };
 
@@ -125,8 +169,7 @@ async function init() {
   } else {
     const s = await ask('mt:status');
     if (s.settings) {
-      $('autoStart').checked = s.settings.autoStart;
-      $('folder').value = s.settings.folder;
+      showSettings(s.settings);
       renderRecent(s.recent);
     }
   }

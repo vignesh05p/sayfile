@@ -17,9 +17,8 @@
 
     <section id="main" hidden>
       <p id="status" class="status"></p>
-      <p id="hint" class="hint" hidden>
-        Turn on captions in Teams: <b>More (…) → Language and speech → Show live captions</b>.
-      </p>
+      <p id="hint" class="hint" hidden></p>
+      <button id="captionsBtn" class="primary wide" hidden>Turn captions on</button>
 
       <div id="sessionBox" class="box" hidden>
         <div class="row"><span>Lines</span><b id="lines">0</b></div>
@@ -44,7 +43,9 @@
 
     <details>
       <summary>Settings</summary>
-      <label class="check"><input type="checkbox" id="autoStart" /> Start capturing automatically when captions appear</label>
+      <label class="check"><input type="checkbox" id="autoStart" /> Record every meeting automatically</label>
+      <label class="check"><input type="checkbox" id="autoCaptions" /> Turn on Teams captions automatically when I join</label>
+      <label class="check"><input type="checkbox" id="notify" /> Show a notification when a transcript is saved</label>
       <label class="field">Folder inside Downloads
         <input type="text" id="folder" placeholder="transcripts" />
       </label>

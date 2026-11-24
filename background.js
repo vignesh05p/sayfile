@@ -2,7 +2,8 @@
 // (so nothing is lost if the browser crashes) and writes the .txt file into Downloads.
 importScripts('lib/transcript.js');
 
-const DEFAULT_SETTINGS = { autoStart: true, folder: MT.DEFAULT_FOLDER };
+const DEFAULT_SETTINGS = { autoStart: true, autoCaptions: true, notify: true, folder: MT.DEFAULT_FOLDER };
+const TEAMS_URLS = ['https://teams.microsoft.com/*', 'https://teams.live.com/*', 'https://teams.cloud.microsoft/*'];
 const IDLE_FINALIZE_MS = 20 * 60 * 1000; // save a meeting that got no captions for 20 min
 const KEEP_SAVED_MS = 14 * 24 * 60 * 60 * 1000; // keep saved copies 14 days for "save again"
 
@@ -61,8 +62,31 @@ function setBadge(tabId, session, paused) {
   chrome.action.setBadgeText({ tabId, text: paused ? (n ? 'II' : '') : n ? String(n > 999 ? '999+' : n) : '' }).catch(() => {});
 }
 
-function tellTab(tabId, active) {
-  chrome.tabs.sendMessage(tabId, { type: 'mt:state', active }, () => void chrome.runtime.lastError);
+function tellTab(tabId, active, autoCaptions) {
+  chrome.tabs.sendMessage(tabId, { type: 'mt:state', active, autoCaptions }, () => void chrome.runtime.lastError);
+}
+
+function notifySaved(session, path) {
+  getSettings().then((s) => {
+    if (!s.notify) return;
+    chrome.notifications.create(`saved:${session.sid}`, {
+      type: 'basic',
+      iconUrl: 'icons/icon128.png',
+      title: 'Meeting transcript saved',
+      message: `${session.order.length} lines → ${path || 'Downloads/' + session.filename}`,
+    }, () => void chrome.runtime.lastError);
+  });
+}
+
+// Teams tabs that were open before the extension was installed or reloaded don't have the
+// content script yet. Add it, so capture works without refreshing Teams.
+async function injectIntoOpenTeamsTabs() {
+  const tabs = await chrome.tabs.query({ url: TEAMS_URLS });
+  for (const tab of tabs) {
+    chrome.scripting
+      .executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['lib/transcript.js', 'content.js'] })
+      .catch(() => {});
+  }
 }
 
 // --- writing the file -----------------------------------------------------------------
@@ -156,14 +180,28 @@ async function finalize(sid, reason) {
   await store.set(sessionKey(sid), session);
   await addRecent(session);
   if (session.tabId != null) setBadge(session.tabId, null, false);
+  notifySaved(session, session.savedPath);
   return { ok: true, filename: session.filename, path: session.savedPath };
 }
 
 // --- messages from the Teams page -----------------------------------------------------
 async function onUpdate(tabId, msg) {
   const t = await tabState(tabId);
+  const now = Date.now();
   const patch = {};
-  if (msg.captionsVisible) patch.captionsAt = Date.now();
+  if (now - (t.seenAt || 0) > 5000) patch.seenAt = now;
+  if (msg.captionsVisible && now - (t.captionsAt || 0) > 5000) patch.captionsAt = now;
+  // Only the frame that holds the call reports it; other Teams frames send call: null.
+  if (msg.call && (msg.call !== t.call || now - (t.callAt || 0) > 5000)) Object.assign(patch, { call: msg.call, callAt: now });
+  // A new meeting in this tab: a Pause from an earlier meeting doesn't carry over.
+  if (msg.call && now - (t.callAt || 0) > 60000 && t.paused) {
+    const settings = await getSettings();
+    if (settings.autoStart) {
+      patch.paused = false;
+      t.paused = false;
+      tellTab(tabId, true, settings.autoCaptions);
+    }
+  }
 
   let session = t.sid ? await store.get(sessionKey(t.sid), null) : null;
   if (!t.paused && msg.entries && msg.entries.length) {
@@ -209,7 +247,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   switch (msg && msg.type) {
     case 'mt:hello':
-      return run(async () => ({ active: !(await tabState(tabId)).paused }));
+      return run(async () => ({ active: !(await tabState(tabId)).paused, autoCaptions: (await getSettings()).autoCaptions }));
     case 'mt:update':
       return run(() => onUpdate(tabId, msg));
 
@@ -222,7 +260,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const speakers = session ? [...new Set(session.order.map((id) => session.entries[id].speaker))] : [];
         return {
           paused: t.paused,
-          captionsVisible: Date.now() - (t.captionsAt || 0) < 20000,
+          captionsVisible: Date.now() - (t.captionsAt || 0) < 25000,
+          call: Date.now() - (t.callAt || 0) < 15000 ? t.call : null,
+          contentScript: Date.now() - Math.max(t.callAt || 0, t.seenAt || 0) < 15000,
           session: session && {
             sid: session.sid,
             title: session.title,
@@ -242,7 +282,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return run(async () => {
         const paused = msg.type === 'mt:pause';
         const t = await patchTab(tabId, { paused });
-        tellTab(tabId, !paused);
+        tellTab(tabId, !paused, (await getSettings()).autoCaptions);
         setBadge(tabId, t.sid ? await store.get(sessionKey(t.sid), null) : null, paused);
         return { ok: true };
       });
@@ -272,7 +312,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const settings = { ...(await getSettings()), ...msg.settings };
         settings.folder = MT.cleanFolder(settings.folder);
         await store.set('settings', settings);
+        const tabs = await getTabs();
+        for (const [id, t] of Object.entries(tabs)) tellTab(Number(id), !t.paused, settings.autoCaptions);
         return { ok: true, settings };
+      });
+    case 'mt:captionsOn':
+      return run(async () => {
+        await injectIntoOpenTeamsTabs(); // in case this tab has no content script yet
+        await new Promise((r) => setTimeout(r, 300));
+        return new Promise((resolve) => {
+          chrome.tabs.sendMessage(tabId, { type: 'mt:captionsOn' }, (res) => {
+            void chrome.runtime.lastError;
+            resolve(res || { ok: false, state: 'no-call' });
+          });
+        });
       });
   }
   return false;
@@ -323,9 +376,11 @@ chrome.runtime.onInstalled.addListener(() => {
     if (saved && saved.folder === 'meetings') await store.set('settings', { ...saved, folder: MT.DEFAULT_FOLDER });
   });
   setup();
+  injectIntoOpenTeamsTabs();
 });
 chrome.runtime.onStartup.addListener(async () => {
   // Tab ids change after a browser restart; drop the old mapping.
   await locked(() => store.set('tabs', {}));
   setup();
+  injectIntoOpenTeamsTabs();
 });

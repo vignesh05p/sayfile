@@ -48,10 +48,18 @@ After you change any file here, click the **reload** arrow on the extension's ca
 
 ## Each meeting
 
-1. Join the meeting in Brave at **teams.microsoft.com** (not the desktop app).
-2. Turn on captions: **More (…) → Language and speech → Show live captions**.
-3. That's it. Capture starts automatically when captions appear. The icon badge shows the line count.
-4. When you click **Leave**, the file is saved automatically.
+Nothing to do. Join any meeting in Brave (teams.live.com, teams.microsoft.com or
+teams.cloud.microsoft), with anyone:
+
+1. The extension sees the meeting and **turns Teams' live captions on by itself** (works with the
+   2026 "Captions" toggle and the older More → Language and speech menu). Captions are what it
+   records, so anything said in the ~2 seconds before they come on is not in the file.
+2. The icon badge shows the line count while it records.
+3. When you click **Leave** (or close the tab), the file is saved and a notification shows where.
+
+If the popup says **"Not connected to this tab"**, reload the Teams tab once (F5).
+If it says **"Could not turn captions on"**, click **Turn captions on** in the popup, or in Teams:
+More (…) → Captions.
 
 The popup (click the icon) shows the live line count, the speakers and the last lines. It also has:
 
@@ -59,7 +67,9 @@ The popup (click the icon) shows the live line count, the speakers and the last 
 - **Save now**: write the file mid-meeting. The final save later overwrites the same file.
 - **End & save**: finish this transcript now. If captions continue, a new file starts.
 - **Recent transcripts → Save again**: rewrite any transcript from the last 14 days.
-- **Settings**: turn off auto-start, or change the folder inside Downloads (default `transcripts`).
+- **Settings**: turn off automatic recording or automatic captions, turn off the "saved"
+  notification, or change the folder inside Downloads (default `transcripts`).
+- A **Pause** only lasts for the current meeting; the next meeting records again.
 
 ## How it is saved safely
 
