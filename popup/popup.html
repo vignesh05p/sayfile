@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Meeting Transcriber</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <span id="dot" class="dot"></span>
+      <h1>Meeting Transcriber</h1>
+    </header>
+
+    <section id="notTeams" hidden>
+      <p>Open your meeting in <b>Teams on the web</b> (teams.microsoft.com) to use this.</p>
+    </section>
+
+    <section id="main" hidden>
+      <p id="status" class="status"></p>
+      <p id="hint" class="hint" hidden>
+        Turn on captions in Teams: <b>More (…) → Language and speech → Show live captions</b>.
+      </p>
+
+      <div id="sessionBox" class="box" hidden>
+        <div class="row"><span>Lines</span><b id="lines">0</b></div>
+        <div class="row"><span>Speakers</span><b id="speakers">–</b></div>
+        <div class="row"><span>Started</span><b id="started">–</b></div>
+        <div class="file" id="filename"></div>
+        <div class="last" id="last"></div>
+      </div>
+
+      <div class="buttons">
+        <button id="pauseBtn" class="secondary">Pause</button>
+        <button id="saveBtn" class="secondary">Save now</button>
+        <button id="endBtn" class="primary">End &amp; save</button>
+      </div>
+      <p id="msg" class="msg"></p>
+    </section>
+
+    <details id="recentBox">
+      <summary>Recent transcripts</summary>
+      <ul id="recent"></ul>
+    </details>
+
+    <details>
+      <summary>Settings</summary>
+      <label class="check"><input type="checkbox" id="autoStart" /> Start capturing automatically when captions appear</label>
+      <label class="field">Folder inside Downloads
+        <input type="text" id="folder" placeholder="meetings" />
+      </label>
+      <button id="saveSettings" class="secondary small">Save settings</button>
+    </details>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

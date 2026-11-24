@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Weekly Sync | Microsoft Teams</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 16px; background: #f5f5f5; color: #222; }
+      .captions { background: #222; color: #fff; padding: 10px; border-radius: 8px; min-height: 120px; max-width: 640px; }
+      .row { margin: 4px 0; }
+      [data-tid="author"] { font-weight: 600; margin-right: 6px; color: #b4b7ff; }
+      pre { background: #fff; border: 1px solid #ddd; padding: 10px; white-space: pre-wrap; max-width: 640px; }
+      button { padding: 6px 12px; margin: 8px 6px 8px 0; }
+    </style>
+  </head>
+  <body>
+    <h3>Mock Teams meeting (dev test)</h3>
+    <p>Simulates Teams live captions: words appear gradually, old rows are removed and re-rendered like Teams' scrolling list, then the Leave button is clicked.</p>
+    <button id="run">Run simulated meeting</button>
+    <button id="hangup-button" aria-label="Leave (Ctrl+Shift+H)">Leave</button>
+    <p>Badge: <b id="badge"></b> &nbsp; Status: <b id="state">idle</b></p>
+
+    <div data-tid="closed-caption-renderer-wrapper" class="captions">
+      <div data-tid="closed-caption-v2-virtual-list-content" id="list"></div>
+    </div>
+
+    <h4>Saved file</h4>
+    <pre id="out">(nothing saved yet)</pre>
+
+    <script src="fake-chrome.js"></script>
+    <script src="../lib/transcript.js"></script>
+    <script>window.__ctx = 'bg';</script>
+    <script src="../background.js"></script>
+    <script>window.__ctx = 'content';</script>
+    <script src="../content.js"></script>
+    <script>
+      const list = document.getElementById('list');
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      function addRow(author, text) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = '<span data-tid="author"></span><span data-tid="closed-caption-text"></span>';
+        row.children[0].textContent = author;
+        row.children[1].textContent = text;
+        list.append(row);
+        while (list.children.length > 3) list.firstElementChild.remove(); // virtual list drops old rows
+        return row.children[1];
+      }
+
+      async function speak(author, sentence) {
+        const words = sentence.split(' ');
+        const el = addRow(author, words[0]);
+        for (let i = 2; i <= words.length; i++) {
+          await sleep(120);
+          el.textContent = words.slice(0, i).join(' ');
+        }
+        return el;
+      }
+
+      async function runMeeting() {
+        document.getElementById('state').textContent = 'running';
+        await speak('Suma', "Good morning everyone, let's start with the KB Port update.");
+        await speak('Vignesh', 'We finished the OpenAPI draft and I will send it today.');
+        await speak('Ranjan', 'Can we also cover the scoring package definition?');
+        await speak('Arun', 'Yes.');
+        await speak('Arun', 'Yes.');
+        // Teams re-renders a row: the same caption comes back as a brand-new element.
+        const reRow = list.lastElementChild;
+        reRow.remove();
+        addRow('Arun', 'Yes.');
+        await speak('Priya', 'I will share the session-type checklists by Wednesday.');
+        // Teams corrects a word in an existing caption.
+        const last = list.lastElementChild.children[1];
+        last.textContent = 'I will share the session type checklists by Wednesday evening.';
+        await sleep(2500);
+        document.getElementById('hangup-button').click();
+        document.getElementById('state').textContent = 'left call';
+      }
+
+      document.getElementById('run').onclick = runMeeting;
+      window.addEventListener('fake-download', () => {
+        const d = window.__downloads[window.__downloads.length - 1];
+        document.getElementById('out').textContent = `Downloads/${d.filename}\n\n${d.text}`;
+        document.getElementById('state').textContent = 'saved';
+      });
+      setInterval(() => (document.getElementById('badge').textContent = window.__badge || '–'), 300);
+    </script>
+  </body>
+</html>

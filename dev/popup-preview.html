@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Popup preview (dev)</title>
+    <link rel="stylesheet" href="../popup/popup.css" />
+    <style>html { background: #ccc; } body { margin: 20px auto; box-shadow: 0 2px 10px #0004; }</style>
+  </head>
+  <body>
+    <div id="mount"></div>
+    <script src="fake-chrome.js"></script>
+    <script src="../lib/transcript.js"></script>
+    <script>window.__ctx = 'bg';</script>
+    <script src="../background.js"></script>
+    <script>
+      // Pretend the active tab is a Teams meeting with some captured captions.
+      chrome.tabs.query = async () => [{ id: 1, url: 'https://teams.microsoft.com/v2/' }];
+      const send = (m) => new Promise((r) => chrome.runtime.sendMessage(m, r));
+      (async () => {
+        const t = Date.now() - 600000;
+        await send({ type: 'mt:update', title: 'Weekly Sync | Microsoft Teams', captionsVisible: true, entries: [
+          { id: 'a-1', speaker: 'Suma', text: "Let's start with the KB Port update.", t, u: t },
+          { id: 'a-2', speaker: 'Vignesh', text: 'OpenAPI draft is done, sending today.', t: t + 20000, u: t + 20000 },
+          { id: 'a-3', speaker: 'Ranjan', text: 'Can we also cover the scoring package?', t: t + 40000, u: t + 40000 },
+        ] });
+        const html = await (await fetch('../popup/popup.html')).text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        doc.querySelectorAll('script').forEach((s) => s.remove());
+        document.body.innerHTML = doc.body.innerHTML;
+        const s = document.createElement('script');
+        s.src = '../popup/popup.js';
+        document.body.append(s);
+      })();
+    </script>
+  </body>
+</html>
