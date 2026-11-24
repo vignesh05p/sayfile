@@ -188,6 +188,7 @@ async function finalize(sid, reason) {
 async function onUpdate(tabId, msg) {
   const t = await tabState(tabId);
   const now = Date.now();
+  if (msg.probe) await store.set(`probe:${tabId}:${msg.probe.url}${msg.probe.top ? '' : ':frame'}`, msg.probe);
   const patch = {};
   if (now - (t.seenAt || 0) > 5000) patch.seenAt = now;
   if (msg.captionsVisible && now - (t.captionsAt || 0) > 5000) patch.captionsAt = now;

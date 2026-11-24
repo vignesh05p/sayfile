@@ -267,6 +267,42 @@
     setTimeout(scan, 250);
   }
 
+  // Diagnostic snapshot of how this Teams page is built (stored locally only), so the
+  // selectors can be fixed when Microsoft changes Teams.
+  let lastProbe = 0;
+  function probe() {
+    const tids = new Map();
+    document.querySelectorAll('[data-tid]').forEach((el) => {
+      const t = el.getAttribute('data-tid');
+      if (/capt|cc|hangup|leave|more|author|transcript|subtitle/i.test(t)) tids.set(t, (tids.get(t) || 0) + 1);
+    });
+    const buttons = [...document.querySelectorAll('button,[role="button"]')]
+      .filter(visible)
+      .slice(0, 60)
+      .map((b) => `${b.id ? '#' + b.id + ' ' : ''}${b.getAttribute('data-tid') ? '[' + b.getAttribute('data-tid') + '] ' : ''}${labelOf(b).slice(0, 40)}`);
+    // Where does visible caption-like text live? Look for the speaker-name + text pattern.
+    const sample = [];
+    for (const el of document.querySelectorAll('[data-tid*="caption" i],[class*="caption" i],[id*="caption" i],[aria-live]')) {
+      if (sample.length >= 8) break;
+      sample.push(`${el.tagName.toLowerCase()} tid=${el.getAttribute('data-tid') || ''} id=${el.id || ''} cls=${String(el.className || '').slice(0, 60)} live=${el.getAttribute('aria-live') || ''} role=${el.getAttribute('role') || ''} text=${MT.normalize(el.textContent).slice(0, 80)}`);
+    }
+    const iframes = [...document.querySelectorAll('iframe')].map((f) => (f.src || '(no src)').slice(0, 80));
+    return {
+      url: location.origin + location.pathname,
+      top: window === window.top,
+      at: Date.now(),
+      v: chrome.runtime.getManifest().version,
+      inCall: inCall(),
+      captionsShowing: captionsShowing(),
+      counts: { wrapper: SELECTORS.wrapper.map((s) => document.querySelectorAll(s).length), text: document.querySelectorAll(TEXT_SEL).length, author: document.querySelectorAll(AUTHOR_SEL).length },
+      tids: [...tids].slice(0, 60),
+      buttons,
+      sample,
+      iframes,
+      shadowHosts: [...document.querySelectorAll('*')].filter((e) => e.shadowRoot).length,
+    };
+  }
+
   function flush(extra) {
     const entries = [];
     for (const id of dirty) {
@@ -284,6 +320,7 @@
       entries,
       captionsVisible: Date.now() - lastCaptionSeen < 15000,
       call: call.on ? call.state : null,
+      ...(Date.now() - lastProbe > 15000 ? ((lastProbe = Date.now()), { probe: probe() }) : {}),
       ...extra,
     });
   }
@@ -320,7 +357,7 @@
     timers.push(
       setInterval(() => {
         scan();
-        if (dirty.size || active || call.on) flush();
+        flush();
       }, 2000),
       setInterval(watchCall, 1000),
     );
