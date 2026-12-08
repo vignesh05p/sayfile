@@ -1,5 +1,7 @@
 # Sayfile
 
+![Sayfile popup recording a Google Meet meeting, with the latest captions and recent transcripts](store/screenshot-1.png)
+
 **What was said, kept as plain text.** A Chrome / Brave / Edge extension that saves the **live
 captions** of a **Microsoft Teams** or **Google Meet** meeting, with each speaker's name and the
 time, as a plain text file:
@@ -37,6 +39,14 @@ Brand: name, logo, colors and type are in [brand/BRAND.md](brand/BRAND.md).
 
 No audio is recorded and nothing leaves your computer. The extension reads the caption text that
 the meeting already shows on your screen. See [PRIVACY.md](PRIVACY.md).
+
+## Screenshots
+
+| Read a transcript back | The saved .txt file |
+|---|---|
+| ![Transcript reader: one paragraph per speaker with the time](store/screenshot-2.png) | ![The saved plain text transcript file](store/screenshot-3.png) |
+| **Settings and all transcripts** | **Private by design** |
+| ![Settings page with save folder, recording options and the transcript list](store/screenshot-4.png) | ![Privacy summary: captions only, nothing leaves your computer](store/screenshot-5.png) |
 
 ## Where the files go
 
