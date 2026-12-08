@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <title>Popup preview (dev)</title>
+    <link rel="stylesheet" href="../ui/base.css" />
     <link rel="stylesheet" href="../popup/popup.css" />
-    <style>html { background: #ccc; } body { margin: 20px auto; box-shadow: 0 2px 10px #0004; }</style>
+    <style>html { background: var(--bg); } body { margin: 0 auto; } .dot.on { animation: none; }</style>
   </head>
   <body>
     <div id="mount"></div>
@@ -14,22 +15,36 @@
     <script src="../background.js"></script>
     <script>
       // Pretend the active tab is a Teams meeting with some captured captions.
-      chrome.tabs.query = async () => [{ id: 1, url: 'https://teams.microsoft.com/v2/' }];
+      chrome.tabs.query = async () => [{ id: 1, url: 'https://meet.google.com/abc-defg-hij' }];
       const send = (m) => new Promise((r) => chrome.runtime.sendMessage(m, r));
       (async () => {
-        const t = Date.now() - 600000;
-        await send({ type: 'mt:update', title: 'Weekly Sync | Microsoft Teams', captionsVisible: true, entries: [
-          { id: 'a-1', speaker: 'Suma', text: "Let's start with the KB Port update.", t, u: t },
-          { id: 'a-2', speaker: 'Vignesh', text: 'OpenAPI draft is done, sending today.', t: t + 20000, u: t + 20000 },
-          { id: 'a-3', speaker: 'Ranjan', text: 'Can we also cover the scoring package?', t: t + 40000, u: t + 40000 },
+        const now = Date.now();
+        // Two earlier meetings, already saved.
+        const past = [
+          [21, 'teams', 'Weekly team sync | Microsoft Teams', now - 26 * 3600 * 1000, 88],
+          [22, 'meet', 'Customer call', now - 50 * 3600 * 1000, 143],
+        ];
+        for (const [tab, platform, title, t0, n] of past) {
+          const entries = Array.from({ length: n }, (_, i) => ({ id: `${tab}-${i}`, speaker: 'Maya', text: 'Line ' + i, t: t0 + i * 9000, u: t0 + i * 9000 }));
+          await new Promise((r) => chrome.runtime.sendMessage({ type: 'mt:update', tabId: tab, platform, title, captionsVisible: true, entries }, r));
+          await new Promise((r) => chrome.runtime.sendMessage({ type: 'mt:end', tabId: tab }, r));
+        }
+        const t = now - 23 * 60000;
+        await send({ type: 'mt:update', platform: 'meet', title: 'Design review', captionsVisible: true, call: 'captions-on', entries: [
+          { id: 'a-1', speaker: 'Maya', text: "Let's start with the release plan.", t, u: t },
+          { id: 'a-2', speaker: 'Aisha', text: 'The API draft is done. I will send it today.', t: t + 20000, u: t + 20000 },
+          { id: 'a-3', speaker: 'Daniel', text: 'Can we also cover the pricing page?', t: t + 40000, u: t + 40000 },
         ] });
         const html = await (await fetch('../popup/popup.html')).text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         doc.querySelectorAll('script').forEach((s) => s.remove());
         document.body.innerHTML = doc.body.innerHTML;
-        const s = document.createElement('script');
-        s.src = '../popup/popup.js';
-        document.body.append(s);
+        for (const src of ['../lib/ui.js', '../popup/popup.js']) {
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = false;
+          document.body.append(s);
+        }
       })();
     </script>
   </body>

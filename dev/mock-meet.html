@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Meet - abc-defg-hij</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 16px; background: #202124; color: #e8eaed; }
+      [role="region"] { background: #000; padding: 10px; border-radius: 8px; min-height: 120px; max-width: 640px; }
+      [role="region"][data-off] > * { display: none; }
+      .nMcdL, .blk { margin: 6px 0; }
+      .NWpY1d, .nm { font-weight: 600; color: #8ab4f8; }
+      button { padding: 6px 12px; margin: 8px 6px 8px 0; }
+      .left { font-size: 20px; }
+    </style>
+  </head>
+  <body>
+    <!-- Mimics the structure of Google Meet's call page (dev test only). Driven by dev/e2e.mjs:
+         window.runMeeting({ obfuscated, endBy }) -->
+    <div id="call">
+      <div class="u6vdEc">Design review</div>
+      <button id="cc" jsname="r8qRAd" aria-label="Turn on captions (c)" aria-pressed="false"><i class="google-symbols" aria-hidden="true">closed_caption_off</i></button>
+      <button id="leave" jsname="CQylAd" aria-label="Leave call"><i class="google-symbols" aria-hidden="true">call_end</i></button>
+      <div role="region" aria-label="Captions" tabindex="0" id="region" data-off>
+        <div id="list"></div>
+        <div class="jump"><button aria-label="Jump to bottom">↓</button></div>
+      </div>
+    </div>
+    <script>
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const list = document.getElementById('list');
+      const region = document.getElementById('region');
+      const cc = document.getElementById('cc');
+      let obfuscated = false;
+
+      function setCaptions(on) {
+        cc.setAttribute('aria-pressed', String(on));
+        cc.setAttribute('aria-label', on ? 'Turn off captions (c)' : 'Turn on captions (c)');
+        if (on) region.removeAttribute('data-off');
+        else region.setAttribute('data-off', '');
+      }
+      cc.onclick = () => setCaptions(cc.getAttribute('aria-pressed') !== 'true');
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'c') setCaptions(cc.getAttribute('aria-pressed') !== 'true');
+      });
+
+      function addBlock(name) {
+        const b = document.createElement('div');
+        b.className = obfuscated ? 'blk' : 'nMcdL';
+        const who = document.createElement('div');
+        who.innerHTML = '<img alt="" width="16" height="16"><span></span>';
+        who.querySelector('span').className = obfuscated ? 'nm' : 'NWpY1d';
+        who.querySelector('span').textContent = name;
+        const text = document.createElement('div');
+        text.className = obfuscated ? 'tx' : 'ygicle';
+        b.append(who, text);
+        list.append(b);
+        while (list.children.length > 4) list.firstElementChild.remove();
+        return text;
+      }
+
+      async function speak(name, sentence, el) {
+        el = el || addBlock(name);
+        const base = el.textContent ? el.textContent + ' ' : '';
+        const words = sentence.split(' ');
+        for (let i = 1; i <= words.length; i++) {
+          el.textContent = base + words.slice(0, i).join(' ');
+          await sleep(60);
+        }
+        return el;
+      }
+
+      window.runMeeting = async ({ obfuscated: obf = false, endBy = 'leave' } = {}) => {
+        obfuscated = obf;
+        // Captions are turned on by the extension; wait for it.
+        for (let i = 0; i < 100 && cc.getAttribute('aria-pressed') !== 'true'; i++) await sleep(100);
+        if (cc.getAttribute('aria-pressed') !== 'true') throw new Error('captions were not turned on');
+        await speak('Suma', "Good morning everyone, let's start with the release plan.");
+        const v = await speak('You', 'We finished the API draft and I will sent it today.');
+        await speak('Ranjan', 'Can we also cover the scoring package?');
+        v.textContent = 'We finished the API draft and I will send it today.'; // late correction in an older block
+        // A long monologue: Meet drops the first words of the block while it keeps growing.
+        const p = await speak('Priya', 'so the first thing we need to do is check the build pipeline');
+        await sleep(2500);
+        p.textContent = 'we need to do is check the build pipeline';
+        await speak('Priya', 'and then fix the flaky tests before Friday.', p);
+        await speak('Arun', 'Yes.');
+        await sleep(2500);
+        if (endBy === 'leave') {
+          document.getElementById('leave').click();
+          await sleep(300);
+        }
+        // Meet replaces the call with the "You left the meeting" screen.
+        document.getElementById('call').remove();
+        document.body.insertAdjacentHTML('beforeend', '<p class="left">You left the meeting</p>');
+        return 'done';
+      };
+    </script>
+  </body>
+</html>

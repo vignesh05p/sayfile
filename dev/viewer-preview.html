@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Viewer preview (dev)</title>
+  </head>
+  <body>
+    <script src="fake-chrome.js"></script>
+    <script src="../lib/transcript.js"></script>
+    <script>window.__ctx = 'bg';</script>
+    <script src="../background.js"></script>
+    <script>
+      // Saves one sample meeting in the fake storage, then loads the real viewer page for it.
+      const send = (m) => new Promise((r) => chrome.runtime.sendMessage({ ...m, tabId: 5 }, r));
+      (async () => {
+        const t0 = new Date(); t0.setHours(10, 31, 5, 0);
+        const T = t0.getTime();
+        const lines = [
+          ['Maya', "Good morning everyone. Let's start with the release plan for next week.", 0],
+          ['Aisha', 'The API draft is done. I will send it today, and the docs follow on Wednesday.', 17],
+          ['Daniel', 'Can we also cover the pricing page? Sales asked for a decision this week.', 52],
+          ['Maya', 'Yes, let us keep ten minutes for that at the end.', 70],
+          ['Tom', "Before that, the flaky tests. I'd like to fix them before Friday so the release isn't blocked.", 95],
+          ['Aisha', 'Agreed. I can pair with you on Thursday morning.', 130],
+          ['Daniel', 'On pricing: the team wants one plan instead of three. Simpler to explain, and it matches what most customers buy.', 520],
+          ['Maya', 'Makes sense. Can you write a one-page proposal and share it by Monday?', 560],
+          ['Daniel', 'Sure, I will have it ready by Monday.', 575],
+        ];
+        const entries = lines.map(([speaker, text, s], i) => ({ id: `v-${i}`, speaker, text, t: T + s * 1000, u: T + s * 1000 + 3000 }));
+        await send({ type: 'mt:update', platform: 'meet', title: 'Design review', captionsVisible: true, entries });
+        await send({ type: 'mt:end' });
+        const all = await chrome.storage.local.get(null);
+        const sid = Object.keys(all).find((k) => k.startsWith('session:')).slice(8);
+        history.replaceState(null, '', `?sid=${sid}`);
+        const html = await (await fetch('../viewer/viewer.html')).text();
+        const doc = new DOMParser().parseFromString(html.replace('href="viewer.css"', 'href="../viewer/viewer.css"'), 'text/html');
+        for (const l of doc.querySelectorAll('link')) document.head.append(l);
+        doc.querySelectorAll('script').forEach((s) => s.remove());
+        document.body.innerHTML = doc.body.innerHTML;
+        for (const src of ['../lib/ui.js', '../viewer/viewer.js']) {
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = false;
+          document.body.append(s);
+        }
+      })();
+    </script>
+  </body>
+</html>

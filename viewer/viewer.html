@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transcript · Sayfile</title>
+    <link rel="stylesheet" href="../ui/base.css" />
+    <link rel="stylesheet" href="viewer.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" id="brand" href="../options/options.html" title="All transcripts and settings"></a>
+      <div class="bar-actions">
+        <button id="copyBtn"></button>
+        <button id="downloadBtn" class="primary"></button>
+      </div>
+    </header>
+    <main>
+      <div id="head" class="head">
+        <h1 id="title"></h1>
+        <div id="meta" class="meta"></div>
+        <div id="speakers" class="speakers"></div>
+      </div>
+      <ol id="turns" class="turns"></ol>
+      <div id="missing" class="empty-state" hidden>This transcript was deleted or is no longer kept in Sayfile. The .txt file on your disk is not affected.</div>
+    </main>
+    <script src="../lib/ui.js"></script>
+    <script src="viewer.js"></script>
+  </body>
+</html>

@@ -1,178 +1,156 @@
 const $ = (id) => document.getElementById(id);
-const TEAMS_RE = /^https:\/\/teams\.(microsoft\.com|live\.com|cloud\.microsoft)\//;
+const { PLATFORM_NAMES, icon, el, duration, whereSaved, toast, transcriptRow, markSvg } = MTUI;
+const MEETING_RE = /^https:\/\/(teams\.(microsoft\.com|live\.com|cloud\.microsoft)|meet\.google\.com)\//;
+const RECENT_COUNT = 4;
 let tabId = null;
+let settings = null;
 
-function ask(type, extra = {}) {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type, tabId, ...extra }, (res) => {
-      void chrome.runtime.lastError;
-      resolve(res || {});
-    });
-  });
+const ask = (type, extra = {}) => MTUI.ask(type, { tabId, ...extra });
+
+// "Saved to Downloads/Meeting Transcripts/x.txt" -> "Saved to Meeting Transcripts"
+function savedToast(res) {
+  if (!res.ok) return toast(res.error || "Couldn't save the file", true);
+  if (res.empty) return toast('Nothing to save yet');
+  const parts = String(res.path || res.filename || '').split(/[\\/]/);
+  toast(parts.length > 1 ? `Saved to ${parts[parts.length - 2]}` : 'Saved');
 }
 
-function fmtTime(ms) {
-  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function say(text) {
-  $('msg').textContent = text || '';
-}
-
-// Where the file ended up (full path when the browser reports it).
-function savedMsg(res) {
-  if (!res.ok) return res.error || 'Could not save';
-  if (res.empty) return 'Nothing to save.';
-  return `Saved: ${res.path || `Downloads/${res.filename}`}`;
-}
-
-function renderRecent(recent) {
+let lastRecent = '';
+function renderRecent(transcripts) {
+  const list = (transcripts || []).slice(0, RECENT_COUNT);
+  const key = JSON.stringify(list);
+  if (key === lastRecent) return; // unchanged: keep an armed "Delete" as it is
+  lastRecent = key;
   const ul = $('recent');
-  ul.innerHTML = '';
-  if (!recent || !recent.length) {
-    ul.innerHTML = '<li><small>No transcripts saved yet.</small></li>';
-    return;
-  }
-  for (const r of recent) {
-    const li = document.createElement('li');
-    const info = document.createElement('div');
-    info.innerHTML = '<b></b><small></small>';
-    info.querySelector('b').textContent = r.title;
-    info.querySelector('small').textContent = `${r.filename} · ${r.lines} lines`;
-    const btn = document.createElement('button');
-    btn.textContent = 'Save again';
-    btn.onclick = async () => {
-      const res = await ask('mt:redownload', { sid: r.sid });
-      say(savedMsg(res));
-    };
-    li.append(info, btn);
-    ul.append(li);
-  }
+  ul.replaceChildren(...list.map((t) => transcriptRow(t, { onChange: refresh })));
+  ul.hidden = !list.length;
+  $('recentEmpty').hidden = list.length > 0;
+  $('showAll').hidden = !(transcripts || []).length;
 }
 
-// One clear line about what is happening, plus what to do when something is off.
+// One clear status line, and what to do when something is off.
 function describe(s, session) {
-  if (s.paused) return { status: 'Paused — not recording' };
+  const app = s.platform === 'meet' ? 'Meet' : 'Teams';
+  const ccHelp =
+    s.platform === 'meet'
+      ? 'Turn them on with the CC button in Meet, or press c.'
+      : 'Turn them on in Teams: More (…) › Captions.';
+  if (s.paused) return { status: 'Paused', hint: 'Nothing is written down until you resume.', tone: 'warn' };
   if (!s.contentScript) {
-    return { status: 'Not connected to this tab', hint: 'Reload this Teams tab (F5) once. After that, recording starts by itself.' };
+    return { status: 'Not connected', hint: `Reload this ${app} tab once. Sayfile starts on its own after that.`, tone: 'warn' };
   }
-  if (session && s.captionsVisible) return { status: '● Recording this meeting' };
+  if (session && s.captionsVisible) return { status: 'Recording', tone: 'rec' };
   switch (s.call) {
     case 'enabling':
-      return { status: 'In a meeting — turning captions on…' };
+      return { status: 'Turning captions on…' };
     case 'captions-on':
-      return { status: session ? '● Recording this meeting' : 'Captions on — waiting for someone to speak' };
+      return session ? { status: 'Recording', tone: 'rec' } : { status: 'Listening', hint: 'Captions are on. Lines appear here as people speak.' };
     case 'captions-off':
-      return { status: 'Captions were turned off', hint: 'Nothing is recorded while Teams captions are off.', button: true };
+      return { status: 'Captions are off', hint: `Sayfile writes down the meeting's captions. ${ccHelp}`, button: true, tone: 'warn' };
     case 'enable-failed':
+      return { status: "Couldn't turn captions on", hint: ccHelp, button: true, tone: 'warn' };
     case 'in-call':
-      return {
-        status: s.call === 'in-call' ? 'In a meeting' : 'Could not turn captions on',
-        hint: s.call === 'in-call' ? '' : 'In Teams: More (…) → Captions (or Language and speech → Turn on live captions).',
-        button: s.call !== 'in-call',
-      };
+      return { status: 'In a meeting' };
   }
-  if (session) return { status: 'Recording (meeting ended?)' };
-  return { status: 'Ready — join a meeting and it records automatically' };
+  if (session) return { status: 'Waiting for captions', hint: 'If the meeting is over, choose End & save.' };
+  return { status: 'Ready', hint: 'Join the meeting. Sayfile turns captions on and starts recording.' };
+}
+
+function renderLive(s) {
+  const session = s.session;
+  const d = describe(s, session);
+  $('dot').className = 'dot' + (d.tone === 'rec' ? ' on' : d.tone === 'warn' ? ' warn' : '');
+  $('status').textContent = d.status;
+  $('hint').hidden = !d.hint;
+  $('hint').textContent = d.hint || '';
+  $('captionsBtn').hidden = !d.button;
+  $('elapsed').textContent = session ? duration(Date.now() - session.startedAt) : '';
+  $('meeting').replaceChildren(
+    el('span', {}, session ? session.title : 'This meeting'),
+    el('span', { class: 'chip' }, PLATFORM_NAMES[s.platform] || 'Meeting'),
+  );
+
+  const lines = session ? session.last : [];
+  $('tail').hidden = !lines.length;
+  $('tail').replaceChildren(...lines.map((e) => el('li', { title: `${e.speaker}: ${e.text}` }, el('b', {}, e.speaker), e.text)));
+  $('counts').hidden = !session;
+  if (session) {
+    const n = session.speakers.length;
+    $('counts').textContent = `${session.lines} ${session.lines === 1 ? 'line' : 'lines'} from ${n} ${n === 1 ? 'speaker' : 'speakers'}`;
+    $('counts').title = session.speakers.join(', ');
+    if (session.error) $('hint').hidden = false, ($('hint').textContent = `The last save failed: ${session.error}`);
+  }
+  $('pauseBtn').innerHTML = s.paused ? `${icon('play')}Resume` : `${icon('pause')}Pause`;
+  $('pauseBtn').dataset.paused = s.paused ? '1' : '';
+  $('saveBtn').disabled = !session;
+  $('endBtn').disabled = !session;
+}
+
+function renderFolder(s) {
+  $('where').textContent = whereSaved(s.settings);
+  const bad = s.settings.saveTo === 'folder' && s.folderStatus && s.folderStatus !== 'ok';
+  $('folderWarn').hidden = !bad;
+  if (bad) {
+    $('folderWarnText').textContent =
+      s.folderStatus === 'needs-permission'
+        ? `Allow access to “${s.settings.dirName}” again. Until then, files go to Downloads.`
+        : `Can't write to “${s.settings.dirName}”. Files go to Downloads for now.`;
+  }
 }
 
 async function refresh() {
   const s = await ask('mt:status');
-  const session = s.session;
-  const recording = !s.paused;
-
-  $('dot').className = 'dot' + (recording && session ? ' rec' : '');
-  const { status, hint, button } = describe(s, session);
-  $('status').textContent = status;
-  $('hint').hidden = !hint;
-  $('hint').textContent = hint || '';
-  $('captionsBtn').hidden = !button;
-
-  $('sessionBox').hidden = !session;
-  if (session) {
-    $('lines').textContent = session.lines;
-    $('speakers').textContent = session.speakers.join(', ') || '–';
-    $('speakers').title = session.speakers.join(', ');
-    $('started').textContent = fmtTime(session.startedAt);
-    $('filename').textContent = `Downloads/${session.filename}`;
-    const last = $('last');
-    last.innerHTML = '';
-    for (const e of session.last) {
-      const div = document.createElement('div');
-      div.textContent = `${e.speaker}: ${e.text}`;
-      last.append(div);
-    }
-    if (session.error) say(`Last save failed: ${session.error}`);
-  }
-
-  $('pauseBtn').textContent = s.paused ? 'Resume' : 'Pause';
-  $('saveBtn').disabled = !session;
-  $('endBtn').disabled = !session;
-
-  if (!document.activeElement || document.activeElement.tagName !== 'INPUT') {
-    showSettings(s.settings);
-  }
-  renderRecent(s.recent);
-}
-
-function showSettings(st) {
-  $('autoStart').checked = st.autoStart;
-  $('autoCaptions').checked = st.autoCaptions;
-  $('notify').checked = st.notify;
-  $('folder').value = st.folder;
+  if (!s.settings) return;
+  settings = s.settings;
+  renderFolder(s);
+  renderRecent(s.transcripts);
+  if (tabId != null) renderLive(s);
 }
 
 async function init() {
+  $('brand').innerHTML = `${markSvg(20)}<span class="brand-name">Sayfile</span>`;
+  $('openOptions').innerHTML = icon('settings');
+  $('idleIcon').innerHTML = icon('captions', 18);
+  $('folderIcon').innerHTML = icon('folder');
+  $('openIcon').innerHTML = icon('open', 14);
+  $('lockIcon').innerHTML = icon('lock', 13);
+  $('saveBtn').innerHTML = `${icon('save')}Save now`;
+
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const onTeams = tab && TEAMS_RE.test(tab.url || '');
-  $('notTeams').hidden = onTeams;
-  $('main').hidden = !onTeams;
-  tabId = onTeams ? tab.id : null;
+  const onMeeting = !!tab && MEETING_RE.test(tab.url || '');
+  $('idle').hidden = onMeeting;
+  $('live').hidden = !onMeeting;
+  tabId = onMeeting ? tab.id : null;
+
+  const openOptions = () => chrome.runtime.openOptionsPage();
+  $('openOptions').onclick = openOptions;
+  $('showAll').onclick = openOptions;
+  $('fixFolder').onclick = openOptions;
+  $('openFolder').onclick = async () => {
+    const res = await ask('mt:openFolder');
+    if (!res.ok) openOptions();
+  };
 
   $('pauseBtn').onclick = async () => {
-    await ask($('pauseBtn').textContent === 'Pause' ? 'mt:pause' : 'mt:resume');
+    await ask($('pauseBtn').dataset.paused ? 'mt:resume' : 'mt:pause');
     refresh();
   };
   $('captionsBtn').onclick = async () => {
-    say('Turning captions on…');
     const res = await ask('mt:captionsOn');
-    say(res.ok ? 'Captions are on.' : 'Could not do it automatically. In Teams: More (…) → Captions.');
+    toast(res.ok ? 'Captions are on' : "Couldn't turn captions on. Turn them on in the meeting.", !res.ok);
     refresh();
   };
   $('saveBtn').onclick = async () => {
-    say('Saving…');
-    const res = await ask('mt:saveNow');
-    say(savedMsg(res));
-  };
-  $('endBtn').onclick = async () => {
-    say('Saving…');
-    const res = await ask('mt:end');
-    say(savedMsg(res));
+    savedToast(await ask('mt:saveNow'));
     refresh();
   };
-  $('saveSettings').onclick = async () => {
-    const res = await ask('mt:settings', {
-      settings: {
-        autoStart: $('autoStart').checked,
-        autoCaptions: $('autoCaptions').checked,
-        notify: $('notify').checked,
-        folder: $('folder').value,
-      },
-    });
-    if (res.settings) showSettings(res.settings);
-    say('Settings saved (folder applies to the next meeting).');
+  $('endBtn').onclick = async () => {
+    savedToast(await ask('mt:end'));
+    refresh();
   };
 
-  if (onTeams) {
-    await refresh();
-    setInterval(refresh, 2000);
-  } else {
-    const s = await ask('mt:status');
-    if (s.settings) {
-      showSettings(s.settings);
-      renderRecent(s.recent);
-    }
-  }
+  await refresh();
+  setInterval(refresh, 2000);
 }
 
 init();

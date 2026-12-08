@@ -2,56 +2,67 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Meeting Transcriber</title>
+    <title>Sayfile</title>
+    <link rel="stylesheet" href="../ui/base.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <header>
-      <span id="dot" class="dot"></span>
-      <h1>Meeting Transcriber</h1>
+    <header class="top">
+      <span class="brand" id="brand"></span>
+      <button id="openOptions" class="ghost icon" title="Settings" aria-label="Settings"></button>
     </header>
 
-    <section id="notTeams" hidden>
-      <p>Open your meeting in <b>Teams on the web</b> (teams.microsoft.com) to use this.</p>
-    </section>
-
-    <section id="main" hidden>
-      <p id="status" class="status"></p>
+    <section id="live" class="card" hidden aria-live="polite">
+      <div class="live-head">
+        <span id="dot" class="dot"></span>
+        <span id="status" class="status"></span>
+        <span id="elapsed" class="elapsed num"></span>
+      </div>
+      <div id="meeting" class="meeting"></div>
       <p id="hint" class="hint" hidden></p>
       <button id="captionsBtn" class="primary wide" hidden>Turn captions on</button>
-
-      <div id="sessionBox" class="box" hidden>
-        <div class="row"><span>Lines</span><b id="lines">0</b></div>
-        <div class="row"><span>Speakers</span><b id="speakers">–</b></div>
-        <div class="row"><span>Started</span><b id="started">–</b></div>
-        <div class="file" id="filename"></div>
-        <div class="last" id="last"></div>
+      <ol id="tail" class="tail" hidden></ol>
+      <div id="counts" class="counts num" hidden></div>
+      <div class="controls">
+        <button id="pauseBtn"></button>
+        <button id="saveBtn" title="Write the file now. It is updated again when the meeting ends."></button>
+        <button id="endBtn" class="primary" title="Finish this transcript and save it">End &amp; save</button>
       </div>
-
-      <div class="buttons">
-        <button id="pauseBtn" class="secondary">Pause</button>
-        <button id="saveBtn" class="secondary">Save now</button>
-        <button id="endBtn" class="primary">End &amp; save</button>
-      </div>
-      <p id="msg" class="msg"></p>
     </section>
 
-    <details id="recentBox">
-      <summary>Recent transcripts</summary>
-      <ul id="recent"></ul>
-    </details>
+    <section id="idle" class="card idle" hidden>
+      <span class="idle-icon" id="idleIcon"></span>
+      <div>
+        <strong>No meeting in this tab</strong>
+        <p>Open Google Meet or Microsoft Teams in this browser. Sayfile starts recording when you join.</p>
+      </div>
+    </section>
 
-    <details>
-      <summary>Settings</summary>
-      <label class="check"><input type="checkbox" id="autoStart" /> Record every meeting automatically</label>
-      <label class="check"><input type="checkbox" id="autoCaptions" /> Turn on Teams captions automatically when I join</label>
-      <label class="check"><input type="checkbox" id="notify" /> Show a notification when a transcript is saved</label>
-      <label class="field">Folder inside Downloads
-        <input type="text" id="folder" placeholder="transcripts" />
-      </label>
-      <button id="saveSettings" class="secondary small">Save settings</button>
-    </details>
+    <div id="folderWarn" class="notice" hidden>
+      <span id="folderWarnText"></span>
+      <button id="fixFolder">Fix</button>
+    </div>
 
+    <section class="recent" aria-labelledby="recentTitle">
+      <div class="section-head">
+        <h2 id="recentTitle">Recent transcripts</h2>
+        <button id="showAll" class="ghost">View all</button>
+      </div>
+      <ul id="recent" class="rows"></ul>
+      <div id="recentEmpty" class="empty-state" hidden>Your transcripts appear here after your first meeting.</div>
+    </section>
+
+    <footer>
+      <button id="openFolder" class="ghost where" title="Open the folder with your transcripts">
+        <span id="folderIcon"></span><span id="where" class="where-text"></span><span id="openIcon" class="where-open"></span>
+      </button>
+      <p class="private"><span id="lockIcon"></span>Works offline. Nothing leaves this computer.</p>
+      <p class="credit">
+        Developed by <a href="https://vignesh-prabhu.vercel.app/" target="_blank" rel="noopener">Vignesh Prabhu</a>
+      </p>
+    </footer>
+
+    <script src="../lib/ui.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

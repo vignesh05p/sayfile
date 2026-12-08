@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sayfile</title>
+    <link rel="stylesheet" href="../ui/base.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="brand" id="brand"></span>
+          <span class="tagline">What was said, kept as plain text.</span>
+        </div>
+        <span class="credit">Developed by <a href="https://vignesh-prabhu.vercel.app/" target="_blank" rel="noopener">Vignesh Prabhu</a></span>
+      </header>
+
+      <aside class="rail" aria-label="Settings">
+        <section class="block" aria-labelledby="h-save">
+          <h2 id="h-save">Save transcripts to</h2>
+          <div class="segmented" role="radiogroup" aria-labelledby="h-save">
+            <label><input type="radio" name="saveTo" value="downloads" /><span>Downloads folder</span></label>
+            <label id="folderChoice"><input type="radio" name="saveTo" value="folder" /><span>A folder you choose</span></label>
+          </div>
+          <div id="downloadsPane" class="pane">
+            <label class="path-field">
+              <span class="faint">Downloads /</span>
+              <input type="text" id="folder" spellcheck="false" aria-label="Folder name inside Downloads" />
+            </label>
+            <p class="hint">Saved automatically when a meeting ends.</p>
+          </div>
+          <div id="folderPane" class="pane" hidden>
+            <div class="path-field">
+              <button type="button" id="pickFolder">Choose folder…</button>
+              <span id="dirName" class="dir-name"></span>
+            </div>
+            <p class="hint">For example a “Meeting Transcripts” folder in your home folder.</p>
+          </div>
+          <p id="folderUnsupported" class="hint warn" hidden>
+            Your browser blocks “A folder you choose”. In Brave, turn on brave://flags/#file-system-access-api and restart.
+          </p>
+          <div id="folderWarn" class="notice" hidden>
+            <span id="folderWarnText"></span>
+            <button type="button" id="regrant">Allow</button>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="h-rec">
+          <h2 id="h-rec">Recording</h2>
+          <label class="setting">
+            <span class="setting-text"><span class="setting-title">Record every meeting</span><span class="setting-desc">Starts when you join</span></span>
+            <input type="checkbox" class="switch" id="autoStart" />
+          </label>
+          <label class="setting">
+            <span class="setting-text"><span class="setting-title">Turn on captions automatically</span><span class="setting-desc">Sayfile writes down the captions</span></span>
+            <input type="checkbox" class="switch" id="autoCaptions" />
+          </label>
+          <label class="setting">
+            <span class="setting-text"><span class="setting-title">Notify when saved</span><span class="setting-desc">Desktop notification</span></span>
+            <input type="checkbox" class="switch" id="notify" />
+          </label>
+          <label class="setting">
+            <span class="setting-text"><span class="setting-title">Your name</span><span class="setting-desc">Replaces “You” in Google Meet</span></span>
+            <input type="text" id="selfName" autocomplete="name" placeholder="You" />
+          </label>
+        </section>
+
+        <section class="block glance" id="glance" aria-labelledby="h-glance" hidden>
+          <h2 id="h-glance">At a glance</h2>
+          <dl>
+            <div><dt>This week</dt><dd id="gWeek" class="num"></dd></div>
+            <div><dt>All transcripts</dt><dd id="gAll" class="num"></dd></div>
+            <div><dt>Last saved</dt><dd id="gLast"></dd></div>
+          </dl>
+        </section>
+
+        <section class="privacy" aria-labelledby="h-privacy">
+          <div class="privacy-head">
+            <span class="privacy-icon" id="privacyIcon"></span>
+            <div>
+              <h2 id="h-privacy">Everything stays on this computer</h2>
+              <p>Sayfile works offline. It has no server, so it can't send your meetings anywhere.</p>
+            </div>
+          </div>
+          <ul class="checks" id="checks">
+            <li>No account, no cloud, no analytics or tracking</li>
+            <li>Only the caption text. No audio, no video</li>
+            <li>Kept in this browser and the folder you chose</li>
+            <li>Never sold or shared with anyone</li>
+          </ul>
+        </section>
+      </aside>
+
+      <main class="main" aria-labelledby="h-list">
+        <div class="main-head">
+          <h1 id="h-list">Transcripts <span id="count" class="count num"></span></h1>
+          <div class="tools">
+            <div class="filters" role="radiogroup" aria-label="Filter by app">
+              <label><input type="radio" name="platform" value="" checked /><span>All</span></label>
+              <label><input type="radio" name="platform" value="meet" /><span>Meet</span></label>
+              <label><input type="radio" name="platform" value="teams" /><span>Teams</span></label>
+            </div>
+            <label class="search">
+              <span id="searchIcon" class="faint"></span>
+              <input type="search" id="filter" placeholder="Search meetings" aria-label="Search transcripts by meeting name" />
+            </label>
+          </div>
+        </div>
+
+        <div class="list-box" id="listBox">
+          <ul id="list" class="rows"></ul>
+
+          <div id="welcome" class="welcome" hidden>
+            <h2>Your meetings, written down.</h2>
+            <p class="muted">Sayfile keeps what everyone says in Google Meet and Microsoft Teams, with names and times, as a plain text file.</p>
+            <ol class="steps">
+              <li><b>Choose where files go</b><span>On the left. Downloads works everywhere.</span></li>
+              <li><b>Join a meeting in this browser</b><span>Sayfile turns the captions on and starts recording.</span></li>
+              <li><b>Leave the meeting</b><span>The .txt file is saved and listed here.</span></li>
+            </ol>
+          </div>
+          <div id="noMatch" class="no-match" hidden></div>
+        </div>
+
+        <div class="main-foot">
+          <span id="range" class="faint num"></span>
+          <div class="pager">
+            <button id="prevPage" class="ghost icon" aria-label="Previous page"></button>
+            <button id="nextPage" class="ghost icon" aria-label="Next page"></button>
+          </div>
+          <span class="spacer"></span>
+          <span class="faint keep">Kept for 60 days. Deleting never touches files on disk.</span>
+          <button id="openFolder"></button>
+        </div>
+      </main>
+    </div>
+    <script src="../lib/ui.js"></script>
+    <script src="../lib/folder.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

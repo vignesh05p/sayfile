@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sayfile store images</title>
+    <link rel="stylesheet" href="../ui/base.css" />
+    <style>
+      html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+      body { background: radial-gradient(900px 600px at 85% 30%, #142036 0%, var(--bg) 70%); }
+      .shot { position: relative; width: 1280px; height: 800px; display: none; overflow: hidden; }
+      .shot.on { display: block; }
+      .copy { position: absolute; left: 96px; top: 0; bottom: 0; width: 430px; display: flex; flex-direction: column; justify-content: center; }
+      .brand-name { font-size: 22px; }
+      h1 { text-wrap: balance; font-size: 48px; line-height: 1.06; letter-spacing: -0.03em; font-weight: 650; margin: 34px 0 18px; }
+      .copy p { font-size: 19px; line-height: 1.55; color: var(--text-2); margin: 0 0 12px; }
+      .stage { position: absolute; right: 64px; top: 0; bottom: 0; width: 660px; display: grid; place-items: center; }
+      .frame { border: 1px solid var(--border-strong); border-radius: 16px; overflow: hidden; background: var(--bg);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.02); }
+      .popup { width: 360px; height: 652px; border: 0; display: block; }
+      .popup-wrap { transform: scale(1.1); }
+      .page { width: 1060px; height: 860px; border: 0; display: block; transform: scale(0.6); transform-origin: 0 0; }
+      .page-wrap { width: 636px; height: 516px; }
+      pre { margin: 0; padding: 22px 24px; font: 14px/1.6 ui-monospace, 'DejaVu Sans Mono', monospace; color: var(--text); white-space: pre-wrap; width: 620px; }
+      pre .h { color: var(--text-2); }
+      pre b { color: #fff; }
+      .filebar { display: flex; align-items: center; gap: 8px; padding: 11px 16px; background: var(--surface); border-bottom: 1px solid var(--border); color: var(--text-2); font-size: 13px; }
+      .filebar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border-strong); }
+      .filebar span { margin-left: 8px; }
+      ul.points { list-style: none; padding: 0; margin: 10px 0 0; }
+      ul.points li { font-size: 18px; color: var(--text); padding: 14px 0 14px 34px; border-top: 1px solid var(--border); position: relative; }
+      ul.points li::before { content: ''; position: absolute; left: 4px; top: 21px; width: 14px; height: 8px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+      .wide { width: 820px; }
+      .promo { width: 440px; height: 280px; display: none; place-items: center; background: radial-gradient(400px 260px at 70% 20%, #16264a 0%, var(--bg) 75%); }
+      .promo.on { display: grid; }
+      .promo .brand { gap: 16px; }
+      .promo .brand-name { font-size: 48px; }
+      .brand .mark { border-radius: 24%; }
+      .promo .brand .mark { filter: drop-shadow(0 10px 24px rgba(27, 79, 216, 0.45)); }
+      .marquee { width: 1400px; height: 560px; display: none; position: relative; overflow: hidden;
+        background: radial-gradient(700px 500px at 78% 40%, #16264a 0%, var(--bg) 72%); }
+      .marquee.on { display: block; }
+      .m-copy { position: absolute; left: 110px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+      .m-copy .brand { gap: 18px; }
+      .m-copy .brand-name { font-size: 56px; letter-spacing: -0.03em; }
+      .m-copy .mark { filter: drop-shadow(0 10px 24px rgba(27, 79, 216, 0.45)); }
+      .m-tag { font-size: 30px; font-weight: 600; letter-spacing: -0.015em; margin: 28px 0 8px; color: var(--text); }
+      .m-sub { font-size: 19px; color: var(--text-2); margin: 0; }
+      .m-stage { position: absolute; right: 120px; top: 56px; }
+      .m-stage .popup { height: 600px; }
+    </style>
+  </head>
+  <body>
+    <section class="shot" id="s1">
+      <div class="copy">
+        <span class="brand"><svg class="mark" width="30" height="30" viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="st-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#1B4FD8"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#st-1)"/><path d="M64 27H41A11.5 11.5 0 0 0 41 50H55A11.5 11.5 0 0 1 55 73H31" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="27" r="5.5" fill="#FF5D52"/></svg><span class="brand-name">Sayfile</span></span>
+        <h1>Every meeting, written down.</h1>
+        <p>Sayfile turns on the live captions in Google Meet and Microsoft Teams and keeps what everyone says, with names and times.</p>
+        <p>When the meeting ends, it's saved as a plain text file.</p>
+      </div>
+      <div class="stage"><div class="frame popup-wrap"><iframe class="popup" src="../dev/popup-preview.html"></iframe></div></div>
+    </section>
+
+    <section class="shot" id="s2">
+      <div class="copy">
+        <span class="brand"><svg class="mark" width="30" height="30" viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="st-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#1B4FD8"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#st-2)"/><path d="M64 27H41A11.5 11.5 0 0 0 41 50H55A11.5 11.5 0 0 1 55 73H31" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="27" r="5.5" fill="#FF5D52"/></svg><span class="brand-name">Sayfile</span></span>
+        <h1>Read it back in seconds.</h1>
+        <p>Open any transcript in a clean reader. One paragraph per speaker, with the time they started.</p>
+        <p>Copy the text or download the .txt with one click.</p>
+      </div>
+      <div class="stage"><div class="frame page-wrap"><iframe class="page" src="../dev/viewer-preview.html"></iframe></div></div>
+    </section>
+
+    <section class="shot" id="s3">
+      <div class="copy">
+        <span class="brand"><svg class="mark" width="30" height="30" viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="st-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#1B4FD8"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#st-3)"/><path d="M64 27H41A11.5 11.5 0 0 0 41 50H55A11.5 11.5 0 0 1 55 73H31" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="27" r="5.5" fill="#FF5D52"/></svg><span class="brand-name">Sayfile</span></span>
+        <h1>A plain .txt file you own.</h1>
+        <p>Readable in any editor, easy to search, easy to share. Saved to a folder in Downloads or any folder you choose.</p>
+      </div>
+      <div class="stage">
+        <div class="frame">
+          <div class="filebar"><i></i><i></i><i></i><span>Meeting Transcripts / 2026-12-07_design-review_10-30.txt</span></div>
+<pre><span class="h">Design review
+Platform: Google Meet
+Date: 2026-12-07 (Monday)
+Time: 10:30–11:15 (45 min)
+Speakers: Maya, Aisha, Daniel, Tom
+------------------------------------------------------</span>
+
+<b>[10:31:05] Maya:</b> Good morning everyone. Let's start
+with the release plan.
+
+<b>[10:31:22] Aisha:</b> The API draft is done. I'll send it
+today, and the docs follow on Wednesday.
+
+<b>[10:32:10] Daniel:</b> Can we also cover the pricing page?
+Sales asked for a decision this week.
+
+<b>[10:32:41] Tom:</b> Then let's fix the flaky tests before
+Friday.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="shot" id="s4">
+      <div class="copy">
+        <span class="brand"><svg class="mark" width="30" height="30" viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="st-4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#1B4FD8"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#st-4)"/><path d="M64 27H41A11.5 11.5 0 0 0 41 50H55A11.5 11.5 0 0 1 55 73H31" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="27" r="5.5" fill="#FF5D52"/></svg><span class="brand-name">Sayfile</span></span>
+        <h1>Everything on one screen.</h1>
+        <p>Choose where files go, set how recording works, and find, copy or download any transcript. Nothing leaves your computer.</p>
+      </div>
+      <div class="stage"><div class="frame page-wrap"><iframe class="page" src="../dev/options-preview.html"></iframe></div></div>
+    </section>
+
+    <section class="shot" id="s5">
+      <div class="copy wide">
+        <span class="brand"><svg class="mark" width="30" height="30" viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="st-5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#1B4FD8"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#st-5)"/><path d="M64 27H41A11.5 11.5 0 0 0 41 50H55A11.5 11.5 0 0 1 55 73H31" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="27" r="5.5" fill="#FF5D52"/></svg><span class="brand-name">Sayfile</span></span>
+        <h1>Private by design.</h1>
+        <ul class="points">
+          <li>Only the caption text the meeting already shows you. No audio, no video.</li>
+          <li>No account, no server, no analytics. Nothing leaves your computer.</li>
+          <li>Runs only on Google Meet and Microsoft Teams in your browser.</li>
+          <li>Captions turn on by themselves, and the file is saved when you leave.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="promo" id="promo"><span class="brand"><svg class="mark" width="80" height="80" viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="st-6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#1B4FD8"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#st-6)"/><path d="M64 27H41A11.5 11.5 0 0 0 41 50H55A11.5 11.5 0 0 1 55 73H31" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="27" r="5.5" fill="#FF5D52"/></svg><span class="brand-name">Sayfile</span></span></section>
+
+    <section class="marquee" id="marquee">
+      <div class="m-copy">
+        <span class="brand"><svg class="mark" width="64" height="64" viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="st-7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#1B4FD8"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#st-7)"/><path d="M64 27H41A11.5 11.5 0 0 0 41 50H55A11.5 11.5 0 0 1 55 73H31" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="27" r="5.5" fill="#FF5D52"/></svg><span class="brand-name">Sayfile</span></span>
+        <p class="m-tag">What was said, kept as plain text.</p>
+        <p class="m-sub">Meeting transcripts for Google Meet and Microsoft Teams</p>
+      </div>
+      <div class="m-stage"><div class="frame"><iframe class="popup" src="../dev/popup-preview.html"></iframe></div></div>
+    </section>
+
+    <script>
+      const id = new URLSearchParams(location.search).get('show') || 's1';
+      document.getElementById(id).classList.add('on');
+      if (id === 'promo') document.documentElement.style.cssText = 'width:440px;height:280px';
+      if (id === 'marquee') document.documentElement.style.cssText = 'width:1400px;height:560px';
+    </script>
+  </body>
+</html>

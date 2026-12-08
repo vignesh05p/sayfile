@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Settings preview (dev)</title>
+  </head>
+  <body>
+    <script src="fake-chrome.js"></script>
+    <script src="../lib/transcript.js"></script>
+    <script>window.__ctx = 'bg';</script>
+    <script src="../background.js"></script>
+    <script>
+      // Fills the fake storage with three meetings, then loads the real settings page into this document.
+      const send = (m, tab) => new Promise((r) => chrome.runtime.sendMessage({ ...m, tabId: tab }, r));
+      (async () => {
+        const day = 24 * 3600 * 1000;
+        const names = [
+          ['meet', 'Design review'], ['teams', 'Weekly team sync | Microsoft Teams'], ['meet', 'Customer call'],
+          ['meet', 'Sprint planning'], ['teams', 'Quarterly business review | Microsoft Teams'], ['meet', 'Meet - cjt-prkr-njm'],
+          ['teams', '1:1 with Maya | Microsoft Teams'], ['meet', 'Hiring sync'], ['teams', 'Release go/no-go | Microsoft Teams'],
+          ['meet', 'Product demo'], ['meet', 'Onboarding call'], ['teams', 'Architecture review | Microsoft Teams'], ['meet', 'Retro'],
+        ];
+        const count = location.search.includes('empty') ? 0 : names.length;
+        const meetings = names.slice(0, count).map(([p, title], i) => [p, title, Date.now() - (i * 19 + 2) * 3600 * 1000, 40 + ((i * 37) % 260)]);
+        let tab = 10;
+        for (const [platform, title, t, n] of meetings) {
+          const entries = Array.from({ length: n }, (_, i) => ({ id: `${tab}-${i}`, speaker: ['Maya', 'Daniel', 'Tom'][i % 3], text: 'Line ' + i, t: t + i * 9000, u: t + i * 9000 }));
+          await send({ type: 'mt:update', platform, title, captionsVisible: true, entries }, tab);
+          await send({ type: 'mt:end' }, tab++);
+        }
+        
+        const html = await (await fetch('../options/options.html')).text();
+        const doc = new DOMParser().parseFromString(html.replace('href="options.css"', 'href="../options/options.css"'), 'text/html');
+        for (const l of doc.querySelectorAll('link')) document.head.append(l);
+        doc.querySelectorAll('script').forEach((s) => s.remove());
+        document.body.innerHTML = doc.body.innerHTML;
+        for (const src of ['../lib/ui.js', '../lib/folder.js', '../options/options.js']) {
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = false;
+          document.body.append(s);
+        }
+      })();
+    </script>
+  </body>
+</html>

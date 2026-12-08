@@ -1,0 +1,159 @@
+HOW TO INSTALL SAYFILE
+======================
+
+Sayfile saves what is said in your Google Meet and Microsoft Teams meetings as a
+text file on your computer. It takes about 5 minutes to set up, and you only do
+it once. Works in Google Chrome and Brave.
+
+
+STEP 1 - Unzip the file
+-----------------------
+
+You received a file called "Sayfile-share.zip".
+
+  On Windows:
+    1. Find Sayfile-share.zip (usually in your Downloads folder).
+    2. Right-click it and choose "Extract All...".
+    3. Click "Extract". A new folder opens with a folder called "Sayfile"
+       inside it, plus this guide.
+
+  On a Mac:
+    1. Find Sayfile-share.zip in your Downloads folder.
+    2. Double-click it. A new folder appears next to it with a folder called
+       "Sayfile" inside.
+
+
+STEP 2 - Move the "Sayfile" folder somewhere safe
+--------------------------------------------------
+
+The browser runs Sayfile straight from this folder, so it must stay on your
+computer. If you delete or move it later, Sayfile stops working.
+
+  Move the "Sayfile" folder into your Documents folder
+  (drag it there, or cut and paste it).
+
+
+STEP 3 - Open the extensions page
+---------------------------------
+
+  In Google Chrome: click the address bar at the top, type
+      chrome://extensions
+  and press Enter.
+
+  In Brave: click the address bar at the top, type
+      brave://extensions
+  and press Enter.
+
+
+STEP 4 - Turn on "Developer mode"
+---------------------------------
+
+At the top right of that page there is a switch called "Developer mode".
+Click it so it turns on (blue). Three new buttons appear at the top left.
+
+(Nothing is wrong with your computer. This switch only lets you add an
+extension from a folder instead of from the store.)
+
+
+STEP 5 - Add Sayfile
+--------------------
+
+  1. Click the button "Load unpacked" (top left).
+  2. A window opens to choose a folder. Go to Documents and click ONCE on the
+     "Sayfile" folder (don't open it). If you opened it by mistake, that's
+     fine too: you should then see files like "manifest.json".
+  3. Click "Select Folder" (Windows) or "Select" (Mac).
+
+A card called "Sayfile - Meeting transcripts for Teams & Google Meet" appears.
+A Sayfile welcome page also opens in a new tab.
+
+
+STEP 6 - Choose where your transcripts are saved
+------------------------------------------------
+
+On the welcome page, keep "A folder in Downloads" selected. That's the easiest
+choice. Your transcripts will appear in:
+
+      Downloads > Meeting Transcripts
+
+You can close the welcome page after that.
+
+
+STEP 7 - Pin the Sayfile button to the toolbar
+-----------------------------------------------
+
+  1. At the top right of the browser, click the puzzle-piece icon.
+  2. Find "Sayfile" in the list and click the pin icon next to it.
+
+A small blue speech-bubble icon now sits next to the address bar. Click it any
+time to see what Sayfile is doing and to download your transcripts.
+
+
+STEP 8 - Stop the "Save as" window from popping up
+--------------------------------------------------
+
+If your browser asks where to save every download, it will ask for every
+transcript too. To turn that off:
+
+  In Chrome: go to chrome://settings/downloads
+  In Brave:  go to brave://settings/downloads
+
+and switch OFF "Ask where to save each file before downloading".
+
+
+THAT'S IT. HOW TO USE IT
+========================
+
+  1. Join a meeting in the browser:
+       - Google Meet: meet.google.com
+       - Microsoft Teams: teams.microsoft.com (use Teams in the browser,
+         not the Teams app)
+  2. Sayfile turns on the meeting's captions by itself and starts writing
+     down what everyone says. The Sayfile icon shows a small number: the
+     lines recorded so far.
+  3. When you click "Leave", the transcript is saved to
+     Downloads > Meeting Transcripts as a .txt file, for example
+     2026-12-05_design-review_10-30.txt
+
+Tip: in Google Meet you appear as "You" in the transcript. To use your real
+name instead, click the Sayfile icon, then the settings button (top right of
+the small window), and fill in "Your name in transcripts".
+
+
+IF SOMETHING LOOKS WRONG
+========================
+
+  * The Sayfile window says "Not connected":
+      reload the meeting tab once (press F5 on Windows, Cmd+R on Mac).
+
+  * It says "Captions are off" or "Couldn't turn captions on":
+      turn the captions on yourself. In Meet, click the CC button at the
+      bottom (or press the letter c). In Teams, click More (...) > Captions.
+
+  * When Chrome starts, it shows a message about "developer mode extensions":
+      that's normal for extensions added this way. Keep Sayfile on.
+
+  * Where are my files?
+      Open your Downloads folder, then "Meeting Transcripts". You can also
+      click the Sayfile icon > Recent transcripts > Download.
+
+
+GETTING A NEWER VERSION
+=======================
+
+When you get a new Sayfile-share.zip:
+  1. Unzip it (Step 1).
+  2. Delete the old "Sayfile" folder in Documents and put the new one in its
+     place (same name, same place).
+  3. Open chrome://extensions (or brave://extensions) and click the round
+     arrow (reload) on the Sayfile card.
+Your saved transcripts are kept.
+
+
+PRIVACY
+=======
+
+Sayfile only reads the captions shown in your meeting. It does not record
+audio or video, and nothing is sent anywhere: the transcripts stay on your
+computer. Please let the people in the meeting know you are keeping a
+transcript.

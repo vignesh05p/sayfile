@@ -27,6 +27,8 @@
   window.chrome = {
     runtime: {
       lastError: undefined,
+      id: 'fake',
+      getManifest: () => ({ version: 'dev' }),
       onMessage: { addListener: (fn) => listeners[window.__ctx || 'content'].push(fn) },
       onInstalled: ev([]),
       onStartup: ev([]),

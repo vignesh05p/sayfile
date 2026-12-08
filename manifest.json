@@ -1,13 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "Meeting Transcriber for Teams",
-  "version": "1.2.1",
-  "description": "Saves Microsoft Teams live captions (with speaker names) to transcripts/<date>_<meeting>_<time>.txt",
-  "permissions": ["storage", "unlimitedStorage", "downloads", "alarms", "tabs", "scripting", "notifications"],
+  "name": "Sayfile – Meeting transcripts for Teams & Google Meet",
+  "short_name": "Sayfile",
+  "version": "2.1.0",
+  "description": "What was said, kept as plain text. Saves Teams and Google Meet live captions, with speaker names, as .txt files on your PC.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "unlimitedStorage", "downloads", "alarms", "scripting", "notifications", "offscreen"],
   "host_permissions": [
     "https://teams.microsoft.com/*",
     "https://teams.live.com/*",
-    "https://teams.cloud.microsoft/*"
+    "https://teams.cloud.microsoft/*",
+    "https://meet.google.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -19,13 +22,22 @@
         "https://teams.live.com/*",
         "https://teams.cloud.microsoft/*"
       ],
-      "js": ["lib/transcript.js", "content.js"],
+      "js": ["lib/transcript.js", "lib/dom.js", "platforms/teams.js", "content.js"],
       "run_at": "document_idle",
       "all_frames": true
+    },
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["lib/transcript.js", "lib/dom.js", "platforms/meet.js", "content.js"],
+      "run_at": "document_idle"
     }
   ],
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
   "action": {
-    "default_title": "Meeting Transcriber",
+    "default_title": "Sayfile",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
